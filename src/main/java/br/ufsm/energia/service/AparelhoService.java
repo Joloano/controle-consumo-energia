@@ -3,6 +3,7 @@ package br.ufsm.energia.service;
 import br.ufsm.energia.model.Aparelho;
 import br.ufsm.energia.model.Residencia;
 import br.ufsm.energia.repository.AparelhoRepository;
+import br.ufsm.energia.repository.UsoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,7 @@ import java.util.List;
 public class AparelhoService {
 
     private final AparelhoRepository repository;
+    private final UsoRepository usoRepository;
     private final ResidenciaService residenciaService;
 
     @Transactional
@@ -50,6 +52,10 @@ public class AparelhoService {
     @Transactional
     public void excluir(Long id) {
         Aparelho aparelho = buscarPorId(id);
+        if (usoRepository.existsByAparelhoId(aparelho.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Aparelhos com usos registrados não podem ser excluídos");
+        }
         repository.delete(aparelho);
     }
 
