@@ -5,13 +5,16 @@ import br.ufsm.energia.model.BandeiraTarifaria;
 import br.ufsm.energia.model.CategoriaAparelho;
 import br.ufsm.energia.model.Residencia;
 import br.ufsm.energia.model.Tarifa;
+import br.ufsm.energia.model.Uso;
 import br.ufsm.energia.repository.AparelhoRepository;
 import br.ufsm.energia.repository.ResidenciaRepository;
 import br.ufsm.energia.repository.TarifaRepository;
+import br.ufsm.energia.repository.UsoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 /**
  * Cria registros direto no banco para preparar o cenário dos testes.
@@ -27,6 +30,9 @@ public class DadosDeTeste {
 
     @Autowired
     private AparelhoRepository aparelhoRepository;
+
+    @Autowired
+    private UsoRepository usoRepository;
 
     public Tarifa tarifa(String nome, String valorKwh, BandeiraTarifaria bandeira, String adicional) {
         Tarifa tarifa = new Tarifa();
@@ -59,5 +65,13 @@ public class DadosDeTeste {
         aparelho.setCategoria(CategoriaAparelho.OUTROS);
         aparelho.setResidencia(residencia);
         return aparelhoRepository.save(aparelho);
+    }
+
+    public Uso uso(Aparelho aparelho, String data, String horas) {
+        Uso uso = new Uso();
+        uso.setAparelho(aparelho);
+        uso.setData(LocalDate.parse(data));
+        uso.setHoras(new BigDecimal(horas));
+        return usoRepository.save(uso);
     }
 }
