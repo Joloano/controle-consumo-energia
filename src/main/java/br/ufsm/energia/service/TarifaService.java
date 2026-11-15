@@ -2,6 +2,7 @@ package br.ufsm.energia.service;
 
 import br.ufsm.energia.model.BandeiraTarifaria;
 import br.ufsm.energia.model.Tarifa;
+import br.ufsm.energia.repository.ResidenciaRepository;
 import br.ufsm.energia.repository.TarifaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
@@ -17,6 +18,7 @@ import java.util.List;
 public class TarifaService {
 
     private final TarifaRepository repository;
+    private final ResidenciaRepository residenciaRepository;
 
     @Transactional
     public Tarifa cadastrar(Tarifa tarifa) {
@@ -45,6 +47,10 @@ public class TarifaService {
     @Transactional
     public void excluir(Long id) {
         Tarifa tarifa = buscarPorId(id);
+        if (residenciaRepository.existsByTarifaId(tarifa.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Tarifas vinculadas a residências não podem ser excluídas");
+        }
         repository.delete(tarifa);
     }
 
