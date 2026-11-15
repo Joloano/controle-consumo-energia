@@ -1,0 +1,125 @@
+### Chamadas de exemplo para a API de Controle de Consumo de Energia.
+### Abra no IntelliJ (ou no VS Code com a extensão REST Client) e clique em "Run" em cada bloco.
+### Os ids abaixo consideram o banco recém-criado com os dados de exemplo.
+
+@host = http://localhost:8080
+
+### ---------------------------------------------------------------- Tarifas
+
+### Listar tarifas
+GET {{host}}/tarifas
+
+### Cadastrar tarifa
+POST {{host}}/tarifas
+Content-Type: application/json
+
+{
+  "nome": "Celesc - Residencial",
+  "valorKwh": 0.78,
+  "bandeira": "VERMELHA_PATAMAR_2",
+  "adicionalBandeira": 0.07877
+}
+
+### Trocar a bandeira vigente da tarifa 1 para vermelha
+PUT {{host}}/tarifas/1
+Content-Type: application/json
+
+{
+  "nome": "RGE Sul - Residencial B1",
+  "valorKwh": 0.85,
+  "bandeira": "VERMELHA_PATAMAR_1",
+  "adicionalBandeira": 0.04463
+}
+
+### Regra: bandeira VERDE não aceita adicional (400)
+POST {{host}}/tarifas
+Content-Type: application/json
+
+{
+  "nome": "Tarifa inválida",
+  "valorKwh": 0.80,
+  "bandeira": "VERDE",
+  "adicionalBandeira": 0.02
+}
+
+### Regra: tarifa vinculada a residência não pode ser excluída (409)
+DELETE {{host}}/tarifas/1
+
+### ------------------------------------------------------------ Residências
+
+### Listar residências
+GET {{host}}/residencias
+
+### Cadastrar residência
+POST {{host}}/residencias
+Content-Type: application/json
+
+{
+  "nome": "Sítio da Vó",
+  "endereco": "Estrada do Pinhal, km 4",
+  "cidade": "Itaara",
+  "uf": "RS",
+  "numeroMoradores": 2,
+  "tarifa": { "id": 1 }
+}
+
+### Buscar residência por id
+GET {{host}}/residencias/1
+
+### Estimativa da conta de novembro de 2026
+GET {{host}}/residencias/1/estimativa-conta?mes=11&ano=2026
+
+### Estimativa do mês atual
+GET {{host}}/residencias/1/estimativa-conta
+
+### -------------------------------------------------------------- Aparelhos
+
+### Listar aparelhos de uma residência
+GET {{host}}/aparelhos?residenciaId=1
+
+### Cadastrar aparelho
+POST {{host}}/aparelhos
+Content-Type: application/json
+
+{
+  "nome": "Máquina de lavar",
+  "potenciaWatts": 1000,
+  "categoria": "LAVANDERIA",
+  "residencia": { "id": 1 }
+}
+
+### Validação: potência inválida e residência ausente (400)
+POST {{host}}/aparelhos
+Content-Type: application/json
+
+{
+  "nome": "Ferro de passar",
+  "potenciaWatts": 0,
+  "categoria": "LAVANDERIA"
+}
+
+### ------------------------------------------------------------------- Usos
+
+### Listar usos de um aparelho
+GET {{host}}/usos?aparelhoId=1
+
+### Registrar uso
+POST {{host}}/usos
+Content-Type: application/json
+
+{
+  "aparelho": { "id": 1 },
+  "data": "2026-11-10",
+  "horas": 1.5,
+  "observacao": "Banhos da família"
+}
+
+### Regra: mais de 24 horas no mesmo dia para o mesmo aparelho (422)
+POST {{host}}/usos
+Content-Type: application/json
+
+{
+  "aparelho": { "id": 2 },
+  "data": "2026-11-01",
+  "horas": 1
+}
