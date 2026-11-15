@@ -1,8 +1,11 @@
 package br.ufsm.energia.support;
 
+import br.ufsm.energia.model.Aparelho;
 import br.ufsm.energia.model.BandeiraTarifaria;
+import br.ufsm.energia.model.CategoriaAparelho;
 import br.ufsm.energia.model.Residencia;
 import br.ufsm.energia.model.Tarifa;
+import br.ufsm.energia.repository.AparelhoRepository;
 import br.ufsm.energia.repository.ResidenciaRepository;
 import br.ufsm.energia.repository.TarifaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +24,9 @@ public class DadosDeTeste {
 
     @Autowired
     private ResidenciaRepository residenciaRepository;
+
+    @Autowired
+    private AparelhoRepository aparelhoRepository;
 
     public Tarifa tarifa(String nome, String valorKwh, BandeiraTarifaria bandeira, String adicional) {
         Tarifa tarifa = new Tarifa();
@@ -44,5 +50,14 @@ public class DadosDeTeste {
         residencia.setNumeroMoradores(3);
         residencia.setTarifa(tarifa);
         return residenciaRepository.save(residencia);
+    }
+
+    public Aparelho aparelho(String nome, int potenciaWatts, Residencia residencia) {
+        Aparelho aparelho = new Aparelho();
+        aparelho.setNome(nome);
+        aparelho.setPotenciaWatts(potenciaWatts);
+        aparelho.setCategoria(CategoriaAparelho.OUTROS);
+        aparelho.setResidencia(residencia);
+        return aparelhoRepository.save(aparelho);
     }
 }
