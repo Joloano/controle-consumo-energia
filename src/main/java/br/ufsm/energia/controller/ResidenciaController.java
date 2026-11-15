@@ -1,8 +1,11 @@
 package br.ufsm.energia.controller;
 
+import br.ufsm.energia.dto.EstimativaConta;
 import br.ufsm.energia.model.Residencia;
+import br.ufsm.energia.service.EstimativaContaService;
 import br.ufsm.energia.service.ResidenciaService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -31,6 +34,7 @@ public class ResidenciaController {
             }""";
 
     private final ResidenciaService service;
+    private final EstimativaContaService estimativaContaService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -51,6 +55,26 @@ public class ResidenciaController {
     @Operation(summary = "Buscar residência por id")
     public Residencia buscarPorId(@PathVariable Long id) {
         return service.buscarPorId(id);
+    }
+
+    @GetMapping("/{id}/estimativa-conta")
+    @Operation(summary = "Estimar a conta de energia do mês",
+            description = """
+                    Soma os usos registrados no mês para os aparelhos da residência e calcula:
+
+                    - consumo (kWh) = potência (W) × horas de uso ÷ 1000
+                    - valor da energia = consumo total × valor do kWh da tarifa
+                    - adicional da bandeira = consumo total × adicional da bandeira vigente
+                    - total = valor da energia + adicional da bandeira
+
+                    Sem `mes` e `ano` considera o mês atual.""")
+    public EstimativaConta estimarConta(
+            @PathVariable Long id,
+            @Parameter(description = "Mês de 1 a 12 (padrão: mês atual)", example = "11")
+            @RequestParam(required = false) Integer mes,
+            @Parameter(description = "Ano com 4 dígitos (padrão: ano atual)", example = "2026")
+            @RequestParam(required = false) Integer ano) {
+        return estimativaContaService.estimar(id, mes, ano);
     }
 
     @PutMapping("/{id}")
