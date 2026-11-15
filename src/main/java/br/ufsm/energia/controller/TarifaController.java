@@ -47,7 +47,7 @@ public class TarifaController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Excluir tarifa")
+    @Operation(summary = "Excluir tarifa", description = "Tarifas vinculadas a residências não podem ser excluídas.")
     public void excluir(@PathVariable Long id) {
         service.excluir(id);
     }
