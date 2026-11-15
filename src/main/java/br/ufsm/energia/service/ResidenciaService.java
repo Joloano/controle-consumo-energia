@@ -1,6 +1,7 @@
 package br.ufsm.energia.service;
 
 import br.ufsm.energia.model.Residencia;
+import br.ufsm.energia.repository.AparelhoRepository;
 import br.ufsm.energia.repository.ResidenciaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
@@ -16,6 +17,7 @@ import java.util.List;
 public class ResidenciaService {
 
     private final ResidenciaRepository repository;
+    private final AparelhoRepository aparelhoRepository;
     private final TarifaService tarifaService;
 
     @Transactional
@@ -45,6 +47,10 @@ public class ResidenciaService {
     @Transactional
     public void excluir(Long id) {
         Residencia residencia = buscarPorId(id);
+        if (aparelhoRepository.existsByResidenciaId(residencia.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Residências com aparelhos cadastrados não podem ser excluídas");
+        }
         repository.delete(residencia);
     }
 

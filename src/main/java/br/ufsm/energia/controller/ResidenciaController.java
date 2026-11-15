@@ -63,7 +63,7 @@ public class ResidenciaController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Excluir residência")
+    @Operation(summary = "Excluir residência", description = "Residências com aparelhos cadastrados não podem ser excluídas.")
     public void excluir(@PathVariable Long id) {
         service.excluir(id);
     }
