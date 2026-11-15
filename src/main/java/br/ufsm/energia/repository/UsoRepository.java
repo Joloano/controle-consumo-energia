@@ -15,6 +15,9 @@ public interface UsoRepository extends JpaRepository<Uso, Long> {
 
     boolean existsByAparelhoId(Long aparelhoId);
 
+    /** Usos de todos os aparelhos de uma residência dentro de um período (datas inclusivas). */
+    List<Uso> findByAparelhoResidenciaIdAndDataBetween(Long residenciaId, LocalDate inicio, LocalDate fim);
+
     /**
      * Soma as horas já registradas para o aparelho no dia, desconsiderando o próprio registro
      * (necessário na atualização).
