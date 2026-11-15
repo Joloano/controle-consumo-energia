@@ -65,7 +65,7 @@ public class AparelhoController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Excluir aparelho")
+    @Operation(summary = "Excluir aparelho", description = "Aparelhos com usos registrados não podem ser excluídos.")
     public void excluir(@PathVariable Long id) {
         service.excluir(id);
     }
