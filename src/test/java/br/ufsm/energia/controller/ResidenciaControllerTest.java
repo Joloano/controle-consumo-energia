@@ -13,7 +13,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -39,9 +41,9 @@ class ResidenciaControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.nome").value("Casa de Teste"))
-                .andExpect(jsonPath("$.tarifa.id").value(tarifa.getId()))
-                .andExpect(jsonPath("$.tarifa.nome").value("Tarifa Residencia"))
-                .andExpect(jsonPath("$.tarifa.bandeira").value("VERDE"));
+                .andExpect(jsonPath("$.tarifaId").value(tarifa.getId()))
+                .andExpect(jsonPath("$.tarifaNome").value("Tarifa Residencia"))
+                .andExpect(jsonPath("$.bandeira").value("VERDE"));
     }
 
     @Test
@@ -54,16 +56,16 @@ class ResidenciaControllerTest {
                 .andExpect(jsonPath("$.campos.endereco").exists())
                 .andExpect(jsonPath("$.campos.uf").exists())
                 .andExpect(jsonPath("$.campos.numeroMoradores").exists())
-                .andExpect(jsonPath("$.campos.tarifa").value("A tarifa é obrigatória"));
+                .andExpect(jsonPath("$.campos.tarifaId").value("A tarifa é obrigatória"));
     }
 
     @Test
-    void rejeitaTarifaSemId() throws Exception {
-        mockMvc.perform(post("/residencias").contentType(MediaType.APPLICATION_JSON).content("""
-                        {"nome": "Casa de Teste", "endereco": "Rua A, 1", "cidade": "Santa Maria", "uf": "RS", "tarifa": {}}
-                        """))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.mensagem").value("Informe o id da tarifa"));
+    void cadastroDevolveLocationDoRecursoCriado() throws Exception {
+        Tarifa tarifa = dados.tarifaVerde("Tarifa Location");
+
+        mockMvc.perform(post("/residencias").contentType(MediaType.APPLICATION_JSON).content(json(tarifa.getId())))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", matchesPattern(".*/residencias/[0-9]+")));
     }
 
     @Test
@@ -100,7 +102,7 @@ class ResidenciaControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(residencia.getId()))
                 .andExpect(jsonPath("$.nome").value("Casa de Teste"))
-                .andExpect(jsonPath("$.tarifa.nome").value("Tarifa Nova"));
+                .andExpect(jsonPath("$.tarifaNome").value("Tarifa Nova"));
     }
 
     @Test
@@ -119,7 +121,7 @@ class ResidenciaControllerTest {
         dados.residencia("Casa Vinculada", tarifa);
 
         mockMvc.perform(delete("/tarifas/{id}", tarifa.getId()))
-                .andExpect(status().isConflict())
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensagem").value("Tarifas vinculadas a residências não podem ser excluídas"));
     }
 
@@ -131,7 +133,7 @@ class ResidenciaControllerTest {
                   "cidade": "Santa Maria",
                   "uf": "RS",
                   "numeroMoradores": 4,
-                  "tarifa": {"id": %d}
+                  "tarifaId": %d
                 }""".formatted(tarifaId);
     }
 }

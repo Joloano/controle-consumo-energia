@@ -2,16 +2,15 @@ package br.ufsm.energia.service;
 
 import br.ufsm.energia.dto.EstimativaConta;
 import br.ufsm.energia.dto.ItemEstimativa;
+import br.ufsm.energia.exception.RegraNegocioException;
 import br.ufsm.energia.model.Aparelho;
 import br.ufsm.energia.model.Residencia;
 import br.ufsm.energia.model.Tarifa;
 import br.ufsm.energia.model.Uso;
 import br.ufsm.energia.repository.UsoRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -44,7 +43,7 @@ public class EstimativaContaService {
 
     @Transactional(readOnly = true)
     public EstimativaConta estimar(Long residenciaId, Integer mes, Integer ano) {
-        Residencia residencia = residenciaService.buscarPorId(residenciaId);
+        Residencia residencia = residenciaService.buscarOuFalhar(residenciaId);
         Tarifa tarifa = residencia.getTarifa();
         YearMonth periodo = resolverPeriodo(mes, ano);
 
@@ -86,10 +85,10 @@ public class EstimativaContaService {
         int mesEscolhido = mes != null ? mes : atual.getMonthValue();
         int anoEscolhido = ano != null ? ano : atual.getYear();
         if (mesEscolhido < 1 || mesEscolhido > 12) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O mês deve estar entre 1 e 12");
+            throw new RegraNegocioException("O mês deve estar entre 1 e 12");
         }
         if (anoEscolhido < 2000 || anoEscolhido > 2100) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O ano deve estar entre 2000 e 2100");
+            throw new RegraNegocioException("O ano deve estar entre 2000 e 2100");
         }
         return YearMonth.of(anoEscolhido, mesEscolhido);
     }

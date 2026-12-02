@@ -54,7 +54,7 @@ class UsoControllerTest {
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.data").value(DIA))
                 .andExpect(jsonPath("$.horas").value(6.5))
-                .andExpect(jsonPath("$.aparelho.nome").value("Ar-condicionado"));
+                .andExpect(jsonPath("$.aparelhoNome").value("Ar-condicionado"));
     }
 
     @Test
@@ -63,7 +63,7 @@ class UsoControllerTest {
                         {"data": null, "horas": 25}
                         """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campos.aparelho").exists())
+                .andExpect(jsonPath("$.campos.aparelhoId").exists())
                 .andExpect(jsonPath("$.campos.data").exists())
                 .andExpect(jsonPath("$.campos.horas").value("As horas de uso não podem passar de 24 por dia"));
     }
@@ -100,7 +100,7 @@ class UsoControllerTest {
 
         mockMvc.perform(post("/usos").contentType(MediaType.APPLICATION_JSON)
                         .content(json(aparelho.getId(), DIA, "4.5")))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensagem")
                         .value("A soma das horas de uso do aparelho nesse dia não pode passar de 24"));
 
@@ -156,13 +156,13 @@ class UsoControllerTest {
         dados.uso(aparelho, DIA, "2");
 
         mockMvc.perform(delete("/aparelhos/{id}", aparelho.getId()))
-                .andExpect(status().isConflict())
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensagem").value("Aparelhos com usos registrados não podem ser excluídos"));
     }
 
     private String json(Long aparelhoId, String data, String horas) {
         return """
-                {"aparelho": {"id": %d}, "data": "%s", "horas": %s}
+                {"aparelhoId": %d, "data": "%s", "horas": %s}
                 """.formatted(aparelhoId, data, horas);
     }
 }

@@ -14,7 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -35,6 +37,7 @@ class TarifaControllerTest {
                         {"nome": "Tarifa Teste", "valorKwh": 0.85, "bandeira": "AMARELA", "adicionalBandeira": 0.01885}
                         """))
                 .andExpect(status().isCreated())
+                .andExpect(header().string("Location", matchesPattern(".*/tarifas/[0-9]+")))
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.nome").value("Tarifa Teste"))
                 .andExpect(jsonPath("$.bandeira").value("AMARELA"));
@@ -67,7 +70,7 @@ class TarifaControllerTest {
         mockMvc.perform(post("/tarifas").contentType(MediaType.APPLICATION_JSON).content("""
                         {"nome": "tarifa repetida", "valorKwh": 0.9, "bandeira": "VERDE", "adicionalBandeira": 0}
                         """))
-                .andExpect(status().isConflict())
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensagem").value("Já existe uma tarifa com esse nome"));
     }
 
