@@ -34,6 +34,7 @@ Trabalho da disciplina de Programação Orientada a Objetos para Web II (UFSM).
 | Flyway | Criação e versionamento do banco |
 | PostgreSQL 16 | Banco de dados |
 | Lombok | Getters, setters e construtores |
+| Postman / Newman | Coleção de requisições para testar a API |
 | springdoc-openapi (Swagger UI) | Documentação interativa |
 | JUnit 5, MockMvc e H2 | Testes de integração |
 | Docker e Docker Compose | Imagem da API e containers da API e do banco |
@@ -52,6 +53,14 @@ Bandeiras: `VERDE`, `AMARELA`, `VERMELHA_PATAMAR_1` e `VERMELHA_PATAMAR_2`.
 
 Os diagramas de casos de uso, classes, entidade-relacionamento e sequência estão em
 [docs/diagramas.md](docs/diagramas.md).
+
+O PDF com a descrição do projeto, o diagrama ER e o diagrama de classes está em
+[docs/documentacao-projeto.pdf](docs/documentacao-projeto.pdf). Ele é gerado a partir dos diagramas:
+
+```bash
+python docs/pdf/gerar_documentacao.py
+msedge --headless --no-pdf-header-footer --print-to-pdf=docs/documentacao-projeto.pdf docs/documentacao-projeto.html
+```
 
 ## Como executar
 
@@ -199,7 +208,21 @@ recurso criado.
 Categorias de aparelho: `CLIMATIZACAO`, `COZINHA`, `ILUMINACAO`, `ENTRETENIMENTO`, `LAVANDERIA`,
 `HIGIENE` e `OUTROS`.
 
-Chamadas prontas para o cliente HTTP do IntelliJ ou do VS Code estão em
+### Postman
+
+A coleção [docs/postman/controle-consumo-energia.postman_collection.json](docs/postman/controle-consumo-energia.postman_collection.json)
+tem todos os endpoints, organizados em pastas (Autenticação, Tarifas, Residências, Aparelhos, Usos,
+Estimativa e Limpeza), com os casos de erro e testes automáticos de status.
+
+1. No Postman, clique em **Import** e escolha o arquivo.
+2. Rode **Autenticação > Login como ADMIN**: o token fica salvo na variável `token` e vai em todas as
+   requisições.
+3. Rode as pastas na ordem, ou a coleção inteira pelo **Run collection**: os ids criados ficam salvos
+   em variáveis (`tarifaId`, `residenciaId`, `aparelhoId`, `usoId`).
+
+O CI roda a coleção inteira com o Newman contra a API no Docker Compose.
+
+Chamadas equivalentes para o cliente HTTP do IntelliJ ou do VS Code estão em
 [docs/requisicoes.http](docs/requisicoes.http).
 
 ## Estimativa da conta
@@ -333,7 +356,8 @@ com o CI validando o build antes do merge:
 | Documentação final | [#8](https://github.com/Joloano/controle-consumo-energia/issues/8) | [#16](https://github.com/Joloano/controle-consumo-energia/pull/16) |
 | Boas práticas REST e JPA (DTOs, ResponseEntity, exceções) | [#17](https://github.com/Joloano/controle-consumo-energia/issues/17) | [#21](https://github.com/Joloano/controle-consumo-energia/pull/21) |
 | Spring Security com JWT | [#18](https://github.com/Joloano/controle-consumo-energia/issues/18) | [#22](https://github.com/Joloano/controle-consumo-energia/pull/22) |
-| Docker (Dockerfile e Compose) | [#19](https://github.com/Joloano/controle-consumo-energia/issues/19) | |
+| Docker (Dockerfile e Compose) | [#19](https://github.com/Joloano/controle-consumo-energia/issues/19) | [#23](https://github.com/Joloano/controle-consumo-energia/pull/23) |
+| Coleção do Postman e PDF da documentação | [#20](https://github.com/Joloano/controle-consumo-energia/issues/20) | |
 
 ## Licença
 
