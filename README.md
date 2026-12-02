@@ -115,8 +115,10 @@ E o endpoint de cálculo:
 
 ### Exemplos de corpo
 
-Os relacionamentos são informados apenas pelo `id` do objeto relacionado. Na resposta, o objeto
-relacionado volta completo.
+A API recebe e devolve DTOs (`XxxRequest` e `XxxResponse`), nunca as entidades. Os relacionamentos
+são informados pelo id (`tarifaId`, `residenciaId`, `aparelhoId`); na resposta voltam o id e o nome
+do objeto relacionado. O `POST` devolve `201 Created` com o header `Location` apontando para o
+recurso criado.
 
 ```jsonc
 // POST /tarifas
@@ -124,13 +126,13 @@ relacionado volta completo.
 
 // POST /residencias
 { "nome": "Casa da Família Silva", "endereco": "Rua das Acácias, 120", "cidade": "Santa Maria",
-  "uf": "RS", "numeroMoradores": 4, "tarifa": { "id": 1 } }
+  "uf": "RS", "numeroMoradores": 4, "tarifaId": 1 }
 
 // POST /aparelhos
-{ "nome": "Chuveiro elétrico", "potenciaWatts": 5500, "categoria": "HIGIENE", "residencia": { "id": 1 } }
+{ "nome": "Chuveiro elétrico", "potenciaWatts": 5500, "categoria": "HIGIENE", "residenciaId": 1 }
 
 // POST /usos
-{ "aparelho": { "id": 1 }, "data": "2026-11-10", "horas": 1.5, "observacao": "Banhos da família" }
+{ "aparelhoId": 1, "data": "2026-11-10", "horas": 1.5, "observacao": "Banhos da família" }
 ```
 
 Categorias de aparelho: `CLIMATIZACAO`, `COZINHA`, `ILUMINACAO`, `ENTRETENIMENTO`, `LAVANDERIA`,
@@ -188,23 +190,26 @@ Para simular outra bandeira, atualize a tarifa com `PUT /tarifas/{id}` e consult
 
 | Regra | Status |
 |---|---|
-| Nome da tarifa é único (sem diferenciar maiúsculas de minúsculas) | 409 |
+| Nome da tarifa é único (sem diferenciar maiúsculas de minúsculas) | 400 |
 | Bandeira `VERDE` não aceita adicional; as demais exigem adicional maior que 0 | 400 |
-| Tarifa vinculada a alguma residência não pode ser excluída | 409 |
-| Residência com aparelhos cadastrados não pode ser excluída | 409 |
-| Não pode haver dois aparelhos com o mesmo nome na mesma residência | 409 |
-| Aparelho com usos registrados não pode ser excluído | 409 |
+| Tarifa vinculada a alguma residência não pode ser excluída | 400 |
+| Residência com aparelhos cadastrados não pode ser excluída | 400 |
+| Não pode haver dois aparelhos com o mesmo nome na mesma residência | 400 |
+| Aparelho com usos registrados não pode ser excluído | 400 |
 | A data do uso não pode ser futura | 400 |
-| A soma das horas de um aparelho no mesmo dia não pode passar de 24 | 422 |
+| A soma das horas de um aparelho no mesmo dia não pode passar de 24 | 400 |
 | Tarifa, residência ou aparelho informado no corpo precisa existir | 404 |
 | Mês fora de 1 a 12 ou ano fora de 2000 a 2100 na estimativa | 400 |
 
-As validações de campo (obrigatoriedade, tamanho, faixa de valores) ficam nas entidades, com
-Bean Validation. As regras acima ficam nos services.
+As validações de campo (obrigatoriedade, tamanho, faixa de valores) ficam nos DTOs de entrada,
+com Bean Validation e `@Valid` no `POST` e no `PUT`. As regras acima ficam nos services, que lançam
+`RegraNegocioException` (400) ou `RecursoNaoEncontradoException` (404). A service não conhece HTTP:
+quem transforma a exceção em resposta é o `TratadorDeErros`, no pacote `infra`.
 
 ## Respostas de erro
 
-Todos os erros seguem o mesmo formato. Em erros de validação, `campos` traz a mensagem de cada campo:
+Todos os erros seguem o mesmo formato e nunca trazem o stacktrace
+(`server.error.include-stacktrace=never`). Em erros de validação, `campos` traz a mensagem de cada campo:
 
 ```json
 {
@@ -215,7 +220,7 @@ Todos os erros seguem o mesmo formato. Em erros de validação, `campos` traz a 
   "caminho": "/aparelhos",
   "campos": {
     "potenciaWatts": "A potência deve ser maior que 0",
-    "residencia": "A residência é obrigatória"
+    "residenciaId": "A residência é obrigatória"
   }
 }
 ```
@@ -234,12 +239,13 @@ Cobrem os CRUDs, as validações, as regras de negócio e o cálculo da estimati
 
 ```text
 src/main/java/br/ufsm/energia
-├── controller   recebe as requisições HTTP e chama o service
+├── controller   recebe as requisições HTTP, chama o service e devolve ResponseEntity
 ├── service      regras de negócio e cálculo da estimativa
 ├── repository   interfaces Spring Data JPA
-├── model        entidades JPA, enums e validações
-├── dto          resposta da estimativa (EstimativaConta, ItemEstimativa)
-└── exception    tratamento global de erros
+├── model        entidades JPA e enums
+├── dto          records de entrada (Request) e saída (Response) com as validações
+├── exception    exceções de negócio (RegraNegocioException, RecursoNaoEncontradoException)
+└── infra        TratadorDeErros (@RestControllerAdvice) e corpo padrão de erro
 
 src/main/resources
 ├── application.properties
@@ -261,6 +267,7 @@ com o CI validando o build antes do merge:
 | CRUD de Uso e dados de exemplo | [#6](https://github.com/Joloano/controle-consumo-energia/issues/6) | [#14](https://github.com/Joloano/controle-consumo-energia/pull/14) |
 | Estimativa da conta | [#7](https://github.com/Joloano/controle-consumo-energia/issues/7) | [#15](https://github.com/Joloano/controle-consumo-energia/pull/15) |
 | Documentação final | [#8](https://github.com/Joloano/controle-consumo-energia/issues/8) | [#16](https://github.com/Joloano/controle-consumo-energia/pull/16) |
+| Boas práticas REST e JPA (DTOs, ResponseEntity, exceções) | [#17](https://github.com/Joloano/controle-consumo-energia/issues/17) | |
 
 ## Licença
 

@@ -42,7 +42,7 @@ Content-Type: application/json
   "adicionalBandeira": 0.02
 }
 
-### Regra: tarifa vinculada a residência não pode ser excluída (409)
+### Regra: tarifa vinculada a residência não pode ser excluída (400)
 DELETE {{host}}/tarifas/1
 
 ### ------------------------------------------------------------ Residências
@@ -60,7 +60,7 @@ Content-Type: application/json
   "cidade": "Itaara",
   "uf": "RS",
   "numeroMoradores": 2,
-  "tarifa": { "id": 1 }
+  "tarifaId": 1
 }
 
 ### Buscar residência por id
@@ -85,7 +85,7 @@ Content-Type: application/json
   "nome": "Máquina de lavar",
   "potenciaWatts": 1000,
   "categoria": "LAVANDERIA",
-  "residencia": { "id": 1 }
+  "residenciaId": 1
 }
 
 ### Validação: potência inválida e residência ausente (400)
@@ -108,18 +108,18 @@ POST {{host}}/usos
 Content-Type: application/json
 
 {
-  "aparelho": { "id": 1 },
+  "aparelhoId": 1,
   "data": "2026-11-10",
   "horas": 1.5,
   "observacao": "Banhos da família"
 }
 
-### Regra: mais de 24 horas no mesmo dia para o mesmo aparelho (422)
+### Regra: mais de 24 horas no mesmo dia para o mesmo aparelho (400)
 POST {{host}}/usos
 Content-Type: application/json
 
 {
-  "aparelho": { "id": 2 },
+  "aparelhoId": 2,
   "data": "2026-11-01",
   "horas": 1
 }
