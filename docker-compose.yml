@@ -1,19 +1,21 @@
+name: controle-consumo-energia
+
 services:
   # ---------- Banco de dados ----------
   db:
     image: postgres:16-alpine
-    container_name: energia-db
+    container_name: controle-consumo-energia-db
     environment:
-      POSTGRES_DB: energia
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: controle_consumo_energia
+      POSTGRES_USER: energia
+      POSTGRES_PASSWORD: energia
     ports:
-      # Porta 5434 no host, a mesma usada nos projetos das aulas.
+      # Porta 5434 no host para não conflitar com um PostgreSQL local na 5432
       - "${DB_PORT:-5434}:5432"
     volumes:
-      - energia-db-data:/var/lib/postgresql/data
+      - controle-consumo-energia-dados:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d energia"]
+      test: ["CMD-SHELL", "pg_isready -U energia -d controle_consumo_energia"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -21,14 +23,14 @@ services:
   # ---------- API ----------
   api:
     build: .
-    container_name: energia-api
+    container_name: controle-consumo-energia-api
     ports:
       - "${API_PORT:-8080}:8080"
     environment:
       # Dentro da rede do Compose o banco é acessado pelo nome do serviço (db) e pela porta interna 5432
-      DB_URL: jdbc:postgresql://db:5432/energia
-      DB_USER: postgres
-      DB_PASSWORD: postgres
+      DB_URL: jdbc:postgresql://db:5432/controle_consumo_energia
+      DB_USER: energia
+      DB_PASSWORD: energia
       JWT_SECRET: ${JWT_SECRET:-segredo-local-do-docker-compose}
     depends_on:
       db:
@@ -37,4 +39,4 @@ services:
     restart: on-failure
 
 volumes:
-  energia-db-data:
+  controle-consumo-energia-dados:

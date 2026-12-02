@@ -73,7 +73,7 @@ docker compose up -d --build
 O `Dockerfile` compila o projeto com Maven em uma imagem e roda o jar em outra, só com o JRE.
 O `docker-compose.yml` sobe dois serviços: `db` (PostgreSQL, porta 5434 no host) e `api`
 (porta 8080), que só inicia depois que o banco passa no healthcheck. Dentro da rede do Compose a API
-acessa o banco por `jdbc:postgresql://db:5432/energia`. Para parar: `docker compose down`
+acessa o banco por `jdbc:postgresql://db:5432/controle_consumo_energia`. Para parar: `docker compose down`
 (acrescente `-v` para apagar os dados).
 
 O CI do GitHub repete esse processo a cada pull request: sobe o Compose, faz login e confere a
@@ -83,18 +83,14 @@ estimativa dos dados de exemplo.
 
 **Pré-requisitos:** JDK 17 e Docker (ou um PostgreSQL já instalado).
 
-1. Suba só o banco. Escolha uma das opções:
+1. Suba só o banco:
 
    ```bash
-   # Opção A: container próprio do projeto (porta 5434, banco "energia")
    docker compose up -d db
    ```
 
-   ```bash
-   # Opção B: reaproveitar o container salas-db das aulas (já na porta 5434)
-   docker start salas-db
-   docker exec salas-db psql -U postgres -c "CREATE DATABASE energia;"
-   ```
+   Sobe o container `controle-consumo-energia-db` com o banco `controle_consumo_energia`
+   (usuário `energia`, senha `energia`) na porta 5434.
 
 2. Rode a aplicação:
 
@@ -113,9 +109,9 @@ A conexão pode ser alterada por variáveis de ambiente:
 
 | Variável | Padrão |
 |---|---|
-| `DB_URL` | `jdbc:postgresql://localhost:5434/energia` |
-| `DB_USER` | `postgres` |
-| `DB_PASSWORD` | `postgres` |
+| `DB_URL` | `jdbc:postgresql://localhost:5434/controle_consumo_energia` |
+| `DB_USER` | `energia` |
+| `DB_PASSWORD` | `energia` |
 | `JWT_SECRET` | segredo de desenvolvimento (troque em produção) |
 
 ## Autenticação
