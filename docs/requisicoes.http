@@ -4,13 +4,45 @@
 
 @host = http://localhost:8080
 
+### ------------------------------------------------------------- Autenticação
+### Rode primeiro: o token fica guardado na variável {{token}} e vai em todas as chamadas.
+### Usuários iniciais: admin/admin123 (ADMIN) e usuario/user123 (USUARIO).
+
+### Login como ADMIN
+POST {{host}}/login
+Content-Type: application/json
+
+{
+  "login": "admin",
+  "senha": "admin123"
+}
+
+> {% client.global.set("token", response.body.token); %}
+
+### Sem token: 401
+GET {{host}}/residencias
+
+### Cadastrar usuário (somente ADMIN)
+POST {{host}}/usuarios
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Maria Souza",
+  "login": "maria",
+  "senha": "senha123",
+  "perfil": "USUARIO"
+}
+
 ### ---------------------------------------------------------------- Tarifas
 
 ### Listar tarifas
 GET {{host}}/tarifas
+Authorization: Bearer {{token}}
 
 ### Cadastrar tarifa
 POST {{host}}/tarifas
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -22,6 +54,7 @@ Content-Type: application/json
 
 ### Trocar a bandeira vigente da tarifa 1 para vermelha
 PUT {{host}}/tarifas/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -33,6 +66,7 @@ Content-Type: application/json
 
 ### Regra: bandeira VERDE não aceita adicional (400)
 POST {{host}}/tarifas
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -44,14 +78,17 @@ Content-Type: application/json
 
 ### Regra: tarifa vinculada a residência não pode ser excluída (400)
 DELETE {{host}}/tarifas/1
+Authorization: Bearer {{token}}
 
 ### ------------------------------------------------------------ Residências
 
 ### Listar residências
 GET {{host}}/residencias
+Authorization: Bearer {{token}}
 
 ### Cadastrar residência
 POST {{host}}/residencias
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -65,20 +102,25 @@ Content-Type: application/json
 
 ### Buscar residência por id
 GET {{host}}/residencias/1
+Authorization: Bearer {{token}}
 
 ### Estimativa da conta de novembro de 2026
 GET {{host}}/residencias/1/estimativa-conta?mes=11&ano=2026
+Authorization: Bearer {{token}}
 
 ### Estimativa do mês atual
 GET {{host}}/residencias/1/estimativa-conta
+Authorization: Bearer {{token}}
 
 ### -------------------------------------------------------------- Aparelhos
 
 ### Listar aparelhos de uma residência
 GET {{host}}/aparelhos?residenciaId=1
+Authorization: Bearer {{token}}
 
 ### Cadastrar aparelho
 POST {{host}}/aparelhos
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -90,6 +132,7 @@ Content-Type: application/json
 
 ### Validação: potência inválida e residência ausente (400)
 POST {{host}}/aparelhos
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -102,9 +145,11 @@ Content-Type: application/json
 
 ### Listar usos de um aparelho
 GET {{host}}/usos?aparelhoId=1
+Authorization: Bearer {{token}}
 
 ### Registrar uso
 POST {{host}}/usos
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -116,6 +161,7 @@ Content-Type: application/json
 
 ### Regra: mais de 24 horas no mesmo dia para o mesmo aparelho (400)
 POST {{host}}/usos
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {

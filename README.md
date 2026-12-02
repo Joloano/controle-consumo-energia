@@ -13,6 +13,7 @@ Trabalho da disciplina de Programação Orientada a Objetos para Web II (UFSM).
 - [Tecnologias](#tecnologias)
 - [Domínio](#domínio)
 - [Como executar](#como-executar)
+- [Autenticação](#autenticação)
 - [Endpoints](#endpoints)
 - [Estimativa da conta](#estimativa-da-conta)
 - [Regras de negócio](#regras-de-negócio)
@@ -29,6 +30,7 @@ Trabalho da disciplina de Programação Orientada a Objetos para Web II (UFSM).
 | Spring Web | Controllers REST e JSON |
 | Spring Data JPA / Hibernate | Persistência |
 | Bean Validation | Validação dos dados de entrada |
+| Spring Security + JWT (java-jwt, Auth0) | Login, token e controle de acesso por perfil |
 | Flyway | Criação e versionamento do banco |
 | PostgreSQL 16 | Banco de dados |
 | Lombok | Getters, setters e construtores |
@@ -87,6 +89,39 @@ A conexão pode ser alterada por variáveis de ambiente:
 | `DB_URL` | `jdbc:postgresql://localhost:5434/energia` |
 | `DB_USER` | `postgres` |
 | `DB_PASSWORD` | `postgres` |
+| `JWT_SECRET` | segredo de desenvolvimento (troque em produção) |
+
+## Autenticação
+
+A API usa Spring Security com token JWT, como na Aula 3. Todas as rotas exigem token, exceto o
+login e o Swagger.
+
+1. Faça o login em `POST /login`:
+
+   ```json
+   { "login": "admin", "senha": "admin123" }
+   ```
+
+   A resposta traz o token: `{ "token": "eyJhbGciOi...", "tipo": "Bearer" }`.
+
+2. Envie o token no header de cada requisição: `Authorization: Bearer <token>`.
+   No Swagger, clique em **Authorize** e cole o token.
+
+| Usuário | Senha | Perfil | Pode |
+|---|---|---|---|
+| `admin` | `admin123` | `ADMIN` | Tudo, inclusive cadastrar, alterar e excluir tarifas e cadastrar usuários |
+| `usuario` | `user123` | `USUARIO` | Residências, aparelhos, usos, estimativa e consulta de tarifas |
+
+| Situação | Status |
+|---|---|
+| Sem token ou token inválido/expirado | 401 |
+| Login ou senha errados | 401 |
+| Token válido, mas sem o perfil exigido | 403 |
+
+Como funciona: o `AutenticacaoController` usa o `AuthenticationManager`, que busca o usuário pelo
+`AutenticacaoService` (um `UserDetailsService` customizado) e confere a senha com BCrypt. O
+`TokenServiceJWT` gera o token (válido por 2 horas) e o `SecurityFilter` valida o token em cada
+requisição. As regras de acesso ficam no `SecurityConfig`.
 
 ## Endpoints
 
@@ -106,6 +141,14 @@ Os quatro recursos seguem o mesmo padrão de CRUD:
 | Residências | `/residencias` | |
 | Aparelhos | `/aparelhos` | `?residenciaId=1` |
 | Usos | `/usos` | `?aparelhoId=1` |
+
+Além deles:
+
+| Método | Rota | Descrição | Perfil |
+|---|---|---|---|
+| `POST` | `/login` | Login, devolve o token JWT | público |
+| `POST` | `/usuarios` | Cadastrar usuário | ADMIN |
+| `GET` | `/usuarios` e `/usuarios/{id}` | Consultar usuários | ADMIN |
 
 E o endpoint de cálculo:
 
@@ -231,9 +274,11 @@ Todos os erros seguem o mesmo formato e nunca trazem o stacktrace
 ./mvnw verify
 ```
 
-São 45 testes de integração com MockMvc. Eles sobem a aplicação inteira em um banco H2 em memória
+São 54 testes de integração com MockMvc. Eles sobem a aplicação inteira em um banco H2 em memória
 no modo PostgreSQL, usando as mesmas migrations do Flyway, então não precisam de Docker.
-Cobrem os CRUDs, as validações, as regras de negócio e o cálculo da estimativa.
+Cobrem os CRUDs, as validações, as regras de negócio, o cálculo da estimativa e a segurança
+(login, 401 sem token, 403 sem perfil). Os testes dos CRUDs usam `@WithMockUser`; o
+`AutenticacaoTest` faz o fluxo real com token.
 
 ## Estrutura do projeto
 
@@ -246,10 +291,11 @@ src/main/java/br/ufsm/energia
 ├── dto          records de entrada (Request) e saída (Response) com as validações
 ├── exception    exceções de negócio (RegraNegocioException, RecursoNaoEncontradoException)
 └── infra        TratadorDeErros (@RestControllerAdvice) e corpo padrão de erro
+    └── security SecurityConfig, SecurityFilter, TokenServiceJWT e AutenticacaoService
 
 src/main/resources
 ├── application.properties
-└── db/migration  V1 a V4 criam as tabelas; V5 insere os dados de exemplo
+└── db/migration  V1 a V4 criam as tabelas; V5 insere os dados de exemplo; V6 cria os usuários
 ```
 
 ## Fluxo de desenvolvimento
@@ -267,7 +313,8 @@ com o CI validando o build antes do merge:
 | CRUD de Uso e dados de exemplo | [#6](https://github.com/Joloano/controle-consumo-energia/issues/6) | [#14](https://github.com/Joloano/controle-consumo-energia/pull/14) |
 | Estimativa da conta | [#7](https://github.com/Joloano/controle-consumo-energia/issues/7) | [#15](https://github.com/Joloano/controle-consumo-energia/pull/15) |
 | Documentação final | [#8](https://github.com/Joloano/controle-consumo-energia/issues/8) | [#16](https://github.com/Joloano/controle-consumo-energia/pull/16) |
-| Boas práticas REST e JPA (DTOs, ResponseEntity, exceções) | [#17](https://github.com/Joloano/controle-consumo-energia/issues/17) | |
+| Boas práticas REST e JPA (DTOs, ResponseEntity, exceções) | [#17](https://github.com/Joloano/controle-consumo-energia/issues/17) | [#21](https://github.com/Joloano/controle-consumo-energia/pull/21) |
+| Spring Security com JWT | [#18](https://github.com/Joloano/controle-consumo-energia/issues/18) | |
 
 ## Licença
 
