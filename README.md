@@ -36,7 +36,8 @@ Trabalho da disciplina de Programação Orientada a Objetos para Web II (UFSM).
 | Lombok | Getters, setters e construtores |
 | springdoc-openapi (Swagger UI) | Documentação interativa |
 | JUnit 5, MockMvc e H2 | Testes de integração |
-| GitHub Actions | Build e testes a cada push e pull request |
+| Docker e Docker Compose | Imagem da API e containers da API e do banco |
+| GitHub Actions | Build, testes e subida do Compose a cada push e pull request |
 
 ## Domínio
 
@@ -54,13 +55,30 @@ Os diagramas de casos de uso, classes, entidade-relacionamento e sequência est�
 
 ## Como executar
 
+### Tudo no Docker (API + banco)
+
+```bash
+docker compose up -d --build
+```
+
+O `Dockerfile` compila o projeto com Maven em uma imagem e roda o jar em outra, só com o JRE.
+O `docker-compose.yml` sobe dois serviços: `db` (PostgreSQL, porta 5434 no host) e `api`
+(porta 8080), que só inicia depois que o banco passa no healthcheck. Dentro da rede do Compose a API
+acessa o banco por `jdbc:postgresql://db:5432/energia`. Para parar: `docker compose down`
+(acrescente `-v` para apagar os dados).
+
+O CI do GitHub repete esse processo a cada pull request: sobe o Compose, faz login e confere a
+estimativa dos dados de exemplo.
+
+### Rodando a API pela IDE
+
 **Pré-requisitos:** JDK 17 e Docker (ou um PostgreSQL já instalado).
 
-1. Suba o banco. Escolha uma das opções:
+1. Suba só o banco. Escolha uma das opções:
 
    ```bash
    # Opção A: container próprio do projeto (porta 5434, banco "energia")
-   docker compose up -d
+   docker compose up -d db
    ```
 
    ```bash
@@ -314,7 +332,8 @@ com o CI validando o build antes do merge:
 | Estimativa da conta | [#7](https://github.com/Joloano/controle-consumo-energia/issues/7) | [#15](https://github.com/Joloano/controle-consumo-energia/pull/15) |
 | Documentação final | [#8](https://github.com/Joloano/controle-consumo-energia/issues/8) | [#16](https://github.com/Joloano/controle-consumo-energia/pull/16) |
 | Boas práticas REST e JPA (DTOs, ResponseEntity, exceções) | [#17](https://github.com/Joloano/controle-consumo-energia/issues/17) | [#21](https://github.com/Joloano/controle-consumo-energia/pull/21) |
-| Spring Security com JWT | [#18](https://github.com/Joloano/controle-consumo-energia/issues/18) | |
+| Spring Security com JWT | [#18](https://github.com/Joloano/controle-consumo-energia/issues/18) | [#22](https://github.com/Joloano/controle-consumo-energia/pull/22) |
+| Docker (Dockerfile e Compose) | [#19](https://github.com/Joloano/controle-consumo-energia/issues/19) | |
 
 ## Licença
 
