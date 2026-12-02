@@ -1,0 +1,12 @@
+# Só o pom.xml e o src entram na imagem
+target/
+.git/
+.github/
+.idea/
+.vscode/
+.mvn/
+mvnw
+mvnw.cmd
+docs/
+*.md
+*.iml

@@ -1,4 +1,5 @@
 services:
+  # ---------- Banco de dados ----------
   db:
     image: postgres:16-alpine
     container_name: energia-db
@@ -16,6 +17,24 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # ---------- API ----------
+  api:
+    build: .
+    container_name: energia-api
+    ports:
+      - "${API_PORT:-8080}:8080"
+    environment:
+      # Dentro da rede do Compose o banco é acessado pelo nome do serviço (db) e pela porta interna 5432
+      DB_URL: jdbc:postgresql://db:5432/energia
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: ${JWT_SECRET:-segredo-local-do-docker-compose}
+    depends_on:
+      db:
+        # Só sobe a API quando o banco já aceita conexões
+        condition: service_healthy
+    restart: on-failure
 
 volumes:
   energia-db-data:

@@ -21,3 +21,43 @@ jobs:
 
       - name: Compilar e testar
         run: ./mvnw -B -ntp verify
+
+  docker:
+    name: Docker Compose (API + banco)
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Subir banco e API
+        run: docker compose up -d --build
+
+      - name: Esperar a API responder
+        run: |
+          for i in $(seq 1 60); do
+            status=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/v3/api-docs || true)
+            if [ "$status" = "200" ]; then echo "API no ar"; exit 0; fi
+            sleep 3
+          done
+          docker compose logs api
+          exit 1
+
+      - name: Teste de fumaça (login e estimativa)
+        run: |
+          token=$(curl -sf -X POST http://localhost:8080/login \
+            -H "Content-Type: application/json" \
+            -d '{"login":"admin","senha":"admin123"}' | jq -r .token)
+          test -n "$token" && test "$token" != "null"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/residencias)" = "401"
+          total=$(curl -sf "http://localhost:8080/residencias/1/estimativa-conta?mes=11&ano=2026" \
+            -H "Authorization: Bearer $token" | jq -r .valorTotal)
+          echo "Total estimado: $total"
+          test "$total" = "36.49"
+
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose logs
+
+      - name: Derrubar containers
+        if: always()
+        run: docker compose down -v
