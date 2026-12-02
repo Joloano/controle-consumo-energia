@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -30,6 +31,12 @@ public class TratadorDeErros {
     @ExceptionHandler(RegraNegocioException.class)
     public ResponseEntity<ErroResposta> tratarRegraDeNegocio(RegraNegocioException ex, HttpServletRequest request) {
         return responder(HttpStatus.BAD_REQUEST, ex.getMessage(), request, null);
+    }
+
+    /** Login com usuário ou senha errados. */
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ErroResposta> tratarCredenciaisInvalidas(BadCredentialsException ex, HttpServletRequest request) {
+        return responder(HttpStatus.UNAUTHORIZED, "Login ou senha inválidos", request, null);
     }
 
     /** Lançada pelo {@code @Valid} quando algum campo do DTO é inválido. */
