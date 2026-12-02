@@ -1,20 +1,25 @@
 package br.ufsm.energia.controller;
 
 import br.ufsm.energia.dto.EstimativaConta;
-import br.ufsm.energia.model.Residencia;
+import br.ufsm.energia.dto.ResidenciaRequest;
+import br.ufsm.energia.dto.ResidenciaResponse;
+import br.ufsm.energia.infra.ErroResposta;
 import br.ufsm.energia.service.EstimativaContaService;
 import br.ufsm.energia.service.ResidenciaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.UriComponentsBuilder;
 
+import java.net.URI;
 import java.util.List;
 
 @RestController
@@ -23,38 +28,42 @@ import java.util.List;
 @Tag(name = "Residências", description = "CRUD de residências e estimativa da conta de energia")
 public class ResidenciaController {
 
-    private static final String EXEMPLO = """
-            {
-              "nome": "Casa da Família Silva",
-              "endereco": "Rua das Acácias, 120",
-              "cidade": "Santa Maria",
-              "uf": "RS",
-              "numeroMoradores": 4,
-              "tarifa": { "id": 1 }
-            }""";
-
     private final ResidenciaService service;
     private final EstimativaContaService estimativaContaService;
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Cadastrar residência", description = "A tarifa é informada apenas pelo id e precisa existir.")
-    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(mediaType = "application/json",
-            schema = @Schema(implementation = Residencia.class), examples = @ExampleObject(EXEMPLO)))
-    public Residencia cadastrar(@RequestBody @Valid Residencia residencia) {
-        return service.cadastrar(residencia);
+    @Operation(summary = "Cadastrar residência", description = "A tarifa é informada pelo id e precisa existir.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Residência cadastrada"),
+            @ApiResponse(responseCode = "400", description = "Dados inválidos",
+                    content = @Content(schema = @Schema(implementation = ErroResposta.class))),
+            @ApiResponse(responseCode = "404", description = "Tarifa não encontrada",
+                    content = @Content(schema = @Schema(implementation = ErroResposta.class)))
+    })
+    public ResponseEntity<ResidenciaResponse> cadastrar(@RequestBody @Valid ResidenciaRequest dados,
+                                                        UriComponentsBuilder uriBuilder) {
+        ResidenciaResponse residencia = service.cadastrar(dados);
+        URI uri = uriBuilder.path("/residencias/{id}").buildAndExpand(residencia.id()).toUri();
+        return ResponseEntity.created(uri).body(residencia);
     }
 
     @GetMapping
-    @Operation(summary = "Buscar todas as residências")
-    public List<Residencia> buscarTodas() {
-        return service.buscarTodas();
+    @Operation(summary = "Listar todas as residências")
+    @ApiResponse(responseCode = "200", description = "Lista de residências")
+    public ResponseEntity<List<ResidenciaResponse>> listar() {
+        return ResponseEntity.ok(service.listar());
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Buscar residência por id")
-    public Residencia buscarPorId(@PathVariable Long id) {
-        return service.buscarPorId(id);
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Residência encontrada"),
+            @ApiResponse(responseCode = "404", description = "Residência não encontrada",
+                    content = @Content(schema = @Schema(implementation = ErroResposta.class)))
+    })
+    public ResponseEntity<ResidenciaResponse> buscarPorId(
+            @Parameter(description = "Id da residência", example = "1") @PathVariable Long id) {
+        return ResponseEntity.ok(service.buscarPorId(id));
     }
 
     @GetMapping("/{id}/estimativa-conta")
@@ -68,27 +77,49 @@ public class ResidenciaController {
                     - total = valor da energia + adicional da bandeira
 
                     Sem `mes` e `ano` considera o mês atual.""")
-    public EstimativaConta estimarConta(
-            @PathVariable Long id,
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Estimativa calculada"),
+            @ApiResponse(responseCode = "400", description = "Mês ou ano inválido",
+                    content = @Content(schema = @Schema(implementation = ErroResposta.class))),
+            @ApiResponse(responseCode = "404", description = "Residência não encontrada",
+                    content = @Content(schema = @Schema(implementation = ErroResposta.class)))
+    })
+    public ResponseEntity<EstimativaConta> estimarConta(
+            @Parameter(description = "Id da residência", example = "1") @PathVariable Long id,
             @Parameter(description = "Mês de 1 a 12 (padrão: mês atual)", example = "11")
             @RequestParam(required = false) Integer mes,
             @Parameter(description = "Ano com 4 dígitos (padrão: ano atual)", example = "2026")
             @RequestParam(required = false) Integer ano) {
-        return estimativaContaService.estimar(id, mes, ano);
+        return ResponseEntity.ok(estimativaContaService.estimar(id, mes, ano));
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Atualizar residência")
-    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(mediaType = "application/json",
-            schema = @Schema(implementation = Residencia.class), examples = @ExampleObject(EXEMPLO)))
-    public Residencia atualizar(@PathVariable Long id, @RequestBody @Valid Residencia residencia) {
-        return service.atualizar(id, residencia);
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Residência atualizada"),
+            @ApiResponse(responseCode = "400", description = "Dados inválidos",
+                    content = @Content(schema = @Schema(implementation = ErroResposta.class))),
+            @ApiResponse(responseCode = "404", description = "Residência ou tarifa não encontrada",
+                    content = @Content(schema = @Schema(implementation = ErroResposta.class)))
+    })
+    public ResponseEntity<ResidenciaResponse> atualizar(
+            @Parameter(description = "Id da residência", example = "1") @PathVariable Long id,
+            @RequestBody @Valid ResidenciaRequest dados) {
+        return ResponseEntity.ok(service.atualizar(id, dados));
     }
 
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Excluir residência", description = "Residências com aparelhos cadastrados não podem ser excluídas.")
-    public void excluir(@PathVariable Long id) {
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Residência excluída"),
+            @ApiResponse(responseCode = "400", description = "Residência possui aparelhos",
+                    content = @Content(schema = @Schema(implementation = ErroResposta.class))),
+            @ApiResponse(responseCode = "404", description = "Residência não encontrada",
+                    content = @Content(schema = @Schema(implementation = ErroResposta.class)))
+    })
+    public ResponseEntity<Void> excluir(
+            @Parameter(description = "Id da residência", example = "1") @PathVariable Long id) {
         service.excluir(id);
+        return ResponseEntity.noContent().build();
     }
 }

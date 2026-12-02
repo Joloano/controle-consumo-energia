@@ -1,15 +1,16 @@
 package br.ufsm.energia.service;
 
+import br.ufsm.energia.dto.AparelhoRequest;
+import br.ufsm.energia.dto.AparelhoResponse;
+import br.ufsm.energia.exception.RecursoNaoEncontradoException;
+import br.ufsm.energia.exception.RegraNegocioException;
 import br.ufsm.energia.model.Aparelho;
-import br.ufsm.energia.model.Residencia;
 import br.ufsm.energia.repository.AparelhoRepository;
 import br.ufsm.energia.repository.UsoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -22,56 +23,63 @@ public class AparelhoService {
     private final ResidenciaService residenciaService;
 
     @Transactional
-    public Aparelho cadastrar(Aparelho aparelho) {
-        aparelho.setId(null);
-        return salvar(aparelho);
+    public AparelhoResponse cadastrar(AparelhoRequest dados) {
+        Aparelho aparelho = new Aparelho();
+        copiarDados(dados, aparelho);
+        return new AparelhoResponse(repository.save(aparelho));
     }
 
+    /** Sem filtro devolve todos; com residenciaId devolve só os aparelhos da residência. */
     @Transactional(readOnly = true)
-    public List<Aparelho> buscarTodos(Long residenciaId) {
+    public List<AparelhoResponse> listar(Long residenciaId) {
+        List<Aparelho> aparelhos;
         if (residenciaId == null) {
-            return repository.findAll(Sort.by("id"));
+            aparelhos = repository.findAll(Sort.by("id"));
+        } else {
+            residenciaService.buscarOuFalhar(residenciaId);
+            aparelhos = repository.findByResidenciaIdOrderById(residenciaId);
         }
-        residenciaService.buscarPorId(residenciaId);
-        return repository.findByResidenciaIdOrderById(residenciaId);
+        return aparelhos.stream().map(AparelhoResponse::new).toList();
     }
 
     @Transactional(readOnly = true)
-    public Aparelho buscarPorId(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Aparelho não encontrado"));
+    public AparelhoResponse buscarPorId(Long id) {
+        return new AparelhoResponse(buscarOuFalhar(id));
     }
 
     @Transactional
-    public Aparelho atualizar(Long id, Aparelho aparelho) {
-        Aparelho aparelhoAtual = buscarPorId(id);
-        aparelho.setId(aparelhoAtual.getId());
-        return salvar(aparelho);
+    public AparelhoResponse atualizar(Long id, AparelhoRequest dados) {
+        Aparelho aparelho = buscarOuFalhar(id);
+        copiarDados(dados, aparelho);
+        return new AparelhoResponse(repository.save(aparelho));
     }
 
     @Transactional
     public void excluir(Long id) {
-        Aparelho aparelho = buscarPorId(id);
+        Aparelho aparelho = buscarOuFalhar(id);
         if (usoRepository.existsByAparelhoId(aparelho.getId())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Aparelhos com usos registrados não podem ser excluídos");
+            throw new RegraNegocioException("Aparelhos com usos registrados não podem ser excluídos");
         }
         repository.delete(aparelho);
     }
 
-    private Aparelho salvar(Aparelho aparelho) {
-        Long residenciaId = aparelho.getResidencia().getId();
-        if (residenciaId == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o id da residência");
-        }
-        Residencia residencia = residenciaService.buscarPorId(residenciaId);
+    /** Usado pelas outras services para carregar a entidade; lança 404 se não existir. */
+    Aparelho buscarOuFalhar(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Aparelho não encontrado"));
+    }
+
+    private void copiarDados(AparelhoRequest dados, Aparelho aparelho) {
+        // A residência chega só pelo id: busca no banco (404 se não existir)
+        var residencia = residenciaService.buscarOuFalhar(dados.residenciaId());
 
         Long idAtual = aparelho.getId() == null ? -1L : aparelho.getId();
-        if (repository.existsByResidenciaIdAndNomeIgnoreCaseAndIdNot(residenciaId, aparelho.getNome(), idAtual)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Já existe um aparelho com esse nome nessa residência");
+        if (repository.existsByResidenciaIdAndNomeIgnoreCaseAndIdNot(residencia.getId(), dados.nome(), idAtual)) {
+            throw new RegraNegocioException("Já existe um aparelho com esse nome nessa residência");
         }
+        aparelho.setNome(dados.nome());
+        aparelho.setPotenciaWatts(dados.potenciaWatts());
+        aparelho.setCategoria(dados.categoria());
         aparelho.setResidencia(residencia);
-        return repository.save(aparelho);
     }
 }
