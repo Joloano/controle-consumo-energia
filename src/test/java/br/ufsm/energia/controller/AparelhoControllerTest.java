@@ -49,7 +49,7 @@ class AparelhoControllerTest {
                 .andExpect(jsonPath("$.nome").value("Chuveiro elétrico"))
                 .andExpect(jsonPath("$.potenciaWatts").value(5500))
                 .andExpect(jsonPath("$.categoria").value("HIGIENE"))
-                .andExpect(jsonPath("$.residencia.nome").value("Casa dos Aparelhos"));
+                .andExpect(jsonPath("$.residenciaNome").value("Casa dos Aparelhos"));
     }
 
     @Test
@@ -61,7 +61,7 @@ class AparelhoControllerTest {
                 .andExpect(jsonPath("$.campos.nome").exists())
                 .andExpect(jsonPath("$.campos.potenciaWatts").value("A potência deve ser maior que 0"))
                 .andExpect(jsonPath("$.campos.categoria").exists())
-                .andExpect(jsonPath("$.campos.residencia").exists());
+                .andExpect(jsonPath("$.campos.residenciaId").exists());
     }
 
     @Test
@@ -78,7 +78,7 @@ class AparelhoControllerTest {
 
         mockMvc.perform(post("/aparelhos").contentType(MediaType.APPLICATION_JSON)
                         .content(json("geladeira", 200, residencia.getId())))
-                .andExpect(status().isConflict())
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensagem").value("Já existe um aparelho com esse nome nessa residência"));
     }
 
@@ -138,13 +138,13 @@ class AparelhoControllerTest {
         dados.aparelho("Geladeira", 150, residencia);
 
         mockMvc.perform(delete("/residencias/{id}", residencia.getId()))
-                .andExpect(status().isConflict())
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensagem").value("Residências com aparelhos cadastrados não podem ser excluídas"));
     }
 
     private String json(String nome, int potencia, Long residenciaId) {
         return """
-                {"nome": "%s", "potenciaWatts": %d, "categoria": "HIGIENE", "residencia": {"id": %d}}
+                {"nome": "%s", "potenciaWatts": %d, "categoria": "HIGIENE", "residenciaId": %d}
                 """.formatted(nome, potencia, residenciaId);
     }
 }

@@ -27,6 +27,8 @@ class DocumentacaoOpenApiTest {
                 .andExpect(jsonPath("$.paths['/aparelhos']").exists())
                 .andExpect(jsonPath("$.paths['/usos']").exists())
                 .andExpect(jsonPath("$.paths['/residencias/{id}/estimativa-conta'].get").exists())
-                .andExpect(jsonPath("$.paths['/aparelhos'].post.requestBody.content['application/json'].example.residencia.id").exists());
+                .andExpect(jsonPath("$.paths['/aparelhos'].post.responses['201']").exists())
+                .andExpect(jsonPath("$.components.schemas.AparelhoRequest.properties.residenciaId.example").value(1))
+                .andExpect(jsonPath("$.components.schemas.ErroResposta").exists());
     }
 }
