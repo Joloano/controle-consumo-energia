@@ -26,3 +26,6 @@ Thumbs.db
 # Variáveis de ambiente locais
 .env
 HELP.md
+
+# HTML intermediário do PDF da documentação (gerado por docs/pdf/gerar_documentacao.py)
+docs/documentacao-projeto.html

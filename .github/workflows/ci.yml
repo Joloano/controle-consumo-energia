@@ -54,6 +54,9 @@ jobs:
           echo "Total estimado: $total"
           test "$total" = "36.49"
 
+      - name: Rodar a coleção do Postman (Newman)
+        run: npx --yes newman@6 run docs/postman/controle-consumo-energia.postman_collection.json --bail
+
       - name: Logs em caso de falha
         if: failure()
         run: docker compose logs
