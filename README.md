@@ -12,6 +12,7 @@ Trabalho da disciplina de Programação Orientada a Objetos para Web II (UFSM).
 
 - [Tecnologias](#tecnologias)
 - [Domínio](#domínio)
+- [Diagramas](#diagramas)
 - [Como executar](#como-executar)
 - [Autenticação](#autenticação)
 - [Endpoints](#endpoints)
@@ -51,9 +52,6 @@ Trabalho da disciplina de Programação Orientada a Objetos para Web II (UFSM).
 
 Bandeiras: `VERDE`, `AMARELA`, `VERMELHA_PATAMAR_1` e `VERMELHA_PATAMAR_2`.
 
-Os diagramas de casos de uso, classes, entidade-relacionamento e sequência estão em
-[docs/diagramas.md](docs/diagramas.md).
-
 O PDF com a descrição do projeto, o diagrama ER e o diagrama de classes está em
 [docs/documentacao-projeto.pdf](docs/documentacao-projeto.pdf). Ele é gerado a partir dos diagramas:
 
@@ -61,6 +59,268 @@ O PDF com a descrição do projeto, o diagrama ER e o diagrama de classes está 
 python docs/pdf/gerar_documentacao.py
 msedge --headless --no-pdf-header-footer --print-to-pdf=docs/documentacao-projeto.pdf docs/documentacao-projeto.html
 ```
+
+## Diagramas
+
+Os diagramas estão em [Mermaid](https://mermaid.js.org/), então o GitHub os desenha direto aqui.
+
+### Casos de uso
+
+```mermaid
+flowchart LR
+    morador(["👤 Usuário"])
+    admin(["👤 Administrador"])
+
+    subgraph sistema["API de Controle de Consumo de Energia"]
+        uc1(["Manter tarifas e bandeira vigente"])
+        uc2(["Manter residências"])
+        uc3(["Manter aparelhos da residência"])
+        uc4(["Registrar horas de uso de um aparelho"])
+        uc5(["Consultar usos por aparelho"])
+        uc6(["Estimar a conta do mês"])
+        uc7(["Fazer login (token JWT)"])
+        uc8(["Manter usuários"])
+    end
+
+    admin --- uc1
+    admin --- uc8
+    admin -. herda .-> morador
+    morador --- uc7
+    morador --- uc2
+    morador --- uc3
+    morador --- uc4
+    morador --- uc5
+    morador --- uc6
+
+    uc6 -. include .-> uc5
+    uc2 -. include .-> uc1
+```
+
+| Caso de uso | Quem usa |
+|---|---|
+| Fazer login (token JWT) | Usuário e administrador |
+| Manter residências, aparelhos e usos | Usuário e administrador |
+| Estimar a conta do mês | Usuário e administrador |
+| Manter tarifas e bandeira vigente | Somente o administrador (qualquer usuário consulta) |
+| Manter usuários | Somente o administrador |
+
+### Diagrama de classes
+
+```mermaid
+classDiagram
+    direction LR
+
+    class Tarifa {
+        -Long id
+        -String nome
+        -BigDecimal valorKwh
+        -BandeiraTarifaria bandeira
+        -BigDecimal adicionalBandeira
+    }
+
+    class Residencia {
+        -Long id
+        -String nome
+        -String endereco
+        -String cidade
+        -String uf
+        -Integer numeroMoradores
+    }
+
+    class Aparelho {
+        -Long id
+        -String nome
+        -Integer potenciaWatts
+        -CategoriaAparelho categoria
+    }
+
+    class Uso {
+        -Long id
+        -LocalDate data
+        -BigDecimal horas
+        -String observacao
+    }
+
+    class Usuario {
+        -Long id
+        -String nome
+        -String login
+        -String senha
+        -Perfil perfil
+        +getAuthorities()
+    }
+
+    class Perfil {
+        <<enumeration>>
+        ADMIN
+        USUARIO
+    }
+
+    class BandeiraTarifaria {
+        <<enumeration>>
+        VERDE
+        AMARELA
+        VERMELHA_PATAMAR_1
+        VERMELHA_PATAMAR_2
+    }
+
+    class CategoriaAparelho {
+        <<enumeration>>
+        CLIMATIZACAO
+        COZINHA
+        ILUMINACAO
+        ENTRETENIMENTO
+        LAVANDERIA
+        HIGIENE
+        OUTROS
+    }
+
+    class EstimativaConta {
+        <<record>>
+        +Long residenciaId
+        +String residencia
+        +int mes
+        +int ano
+        +BandeiraTarifaria bandeira
+        +BigDecimal valorKwh
+        +BigDecimal adicionalBandeira
+        +BigDecimal consumoTotalKwh
+        +BigDecimal valorEnergia
+        +BigDecimal valorAdicionalBandeira
+        +BigDecimal valorTotal
+    }
+
+    class ItemEstimativa {
+        <<record>>
+        +Long aparelhoId
+        +String aparelho
+        +Integer potenciaWatts
+        +BigDecimal horasUso
+        +BigDecimal consumoKwh
+        +BigDecimal custoEstimado
+    }
+
+    Tarifa "1" <-- "0..*" Residencia : tarifa
+    Residencia "1" <-- "0..*" Aparelho : residencia
+    Aparelho "1" <-- "0..*" Uso : aparelho
+    Tarifa --> BandeiraTarifaria
+    Aparelho --> CategoriaAparelho
+    EstimativaConta "1" *-- "0..*" ItemEstimativa : itens
+    EstimativaConta ..> Residencia : calculada para
+    Usuario --> Perfil
+```
+
+`EstimativaConta` e `ItemEstimativa` não são persistidas: são a resposta calculada pelo
+endpoint `GET /residencias/{id}/estimativa-conta`. `Usuario` implementa `UserDetails`, do
+Spring Security.
+
+### Diagrama entidade-relacionamento
+
+```mermaid
+erDiagram
+    TARIFA ||--o{ RESIDENCIA : "é aplicada a"
+    RESIDENCIA ||--o{ APARELHO : possui
+    APARELHO ||--o{ USO : registra
+
+    TARIFA {
+        bigint id PK
+        varchar nome UK
+        numeric valor_kwh
+        varchar bandeira
+        numeric adicional_bandeira
+    }
+
+    RESIDENCIA {
+        bigint id PK
+        varchar nome
+        varchar endereco
+        varchar cidade
+        char uf
+        integer numero_moradores "opcional"
+        bigint tarifa_id FK
+    }
+
+    APARELHO {
+        bigint id PK
+        varchar nome "único por residência"
+        integer potencia_watts
+        varchar categoria
+        bigint residencia_id FK
+    }
+
+    USO {
+        bigint id PK
+        bigint aparelho_id FK
+        date data_uso
+        numeric horas
+        varchar observacao "opcional"
+    }
+
+    USUARIO {
+        bigint id PK
+        varchar nome
+        varchar login UK
+        varchar senha "BCrypt"
+        varchar perfil
+    }
+```
+
+A tabela `USUARIO` é independente: serve só para a autenticação.
+
+### Sequência da estimativa da conta
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Cliente
+    participant C as ResidenciaController
+    participant S as EstimativaContaService
+    participant RS as ResidenciaService
+    participant UR as UsoRepository
+    participant DB as PostgreSQL
+
+    Cliente->>C: GET /residencias/{id}/estimativa-conta?mes=11&ano=2026 (Bearer token)
+    Note over Cliente,C: o SecurityFilter valida o token antes (401 se faltar)
+    C->>S: estimar(id, mes, ano)
+    S->>RS: buscarOuFalhar(id)
+    RS->>DB: SELECT residencia + tarifa
+    alt residência não existe
+        RS-->>Cliente: RecursoNaoEncontradoException, 404
+    end
+    RS-->>S: Residencia (com Tarifa e bandeira)
+    S->>UR: usos da residência entre o 1º e o último dia do mês
+    UR->>DB: SELECT uso JOIN aparelho
+    UR-->>S: List~Uso~
+    S->>S: agrupa por aparelho<br/>kWh = potência (W) × horas ÷ 1000
+    S->>S: energia = kWh × valorKwh<br/>bandeira = kWh × adicionalBandeira
+    S-->>C: EstimativaConta
+    C-->>Cliente: ResponseEntity.ok, 200 (JSON)
+```
+
+### Arquitetura em camadas
+
+```mermaid
+flowchart TB
+    cliente["Cliente HTTP / Swagger UI / Postman"] --> filtro
+    subgraph app["Spring Boot"]
+        filtro["infra.security<br/>SecurityFilter valida o token JWT"]
+        controller["controller<br/>recebe o DTO, valida (@Valid) e devolve ResponseEntity"]
+        service["service<br/>regras de negócio e cálculo da estimativa"]
+        repository["repository<br/>Spring Data JPA"]
+        model["model<br/>entidades JPA"]
+        dto["dto<br/>records Request e Response"]
+        infra["infra<br/>TratadorDeErros"]
+        filtro --> controller --> service --> repository
+        controller -.-> dto
+        service -.-> model
+        repository -.-> model
+        service -. exceções .-> infra
+    end
+    repository --> db[("PostgreSQL<br/>schema versionado com Flyway")]
+```
+
+As classes de cada camada (controller, service, repository, segurança e tratamento de erros)
+estão no diagrama "Classes da aplicação" em [docs/diagramas.md](docs/diagramas.md#classes-da-aplicação).
 
 ## Como executar
 
